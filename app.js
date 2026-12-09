@@ -322,7 +322,7 @@ function closeAlarm() { $('#alarm').hidden = true; $('#alarm').innerHTML = ''; }
 
 function tick() {
   const now = new Date(), today = ymd(now), t = now.getTime();
-  $('#clock').textContent = hm(now);
+  $('#clock').innerHTML = `<span class="cd">${HARI[now.getDay()].slice(0, 3)}, ${now.getDate()} ${BULAN[now.getMonth()]} ${now.getFullYear()}</span><span class="ct">${hm(now)}</span>`;
   const due = dosesFor(today).filter(d => !d.log && dueMs(d) <= t && t - dueMs(d) < 6 * 3600e3 && (counts[d.key] || 0) < S.settings.maxRepeat && (nextAt[d.key] || 0) <= t);
   if (due.length && $('#alarm').hidden) {
     due.forEach(d => { counts[d.key] = (counts[d.key] || 0) + 1; nextAt[d.key] = t + S.settings.snooze * 60e3; });

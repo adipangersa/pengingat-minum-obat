@@ -1,4 +1,4 @@
-# Pengingat Obat & Jurnal Mood
+# Mood & Medicine Tracker
 
 Aplikasi web (PWA) untuk pengingat minum obat (nama obat, dosis, jam) dan jurnal mood harian
 dengan laporan untuk dokter. Tanpa server & tanpa akun: semua data disimpan di perangkat (localStorage).
