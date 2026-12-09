@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Pengingat Obat & Jurnal Mood</title>
-<meta name="theme-color" content="#2f6f6a">
+<title>Medicine & Mood Tracker</title>
+<meta name="theme-color" content="#ff2e63">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/icon.svg">
@@ -12,7 +12,7 @@
 </head>
 <body>
 <header class="top">
-  <h1>💊 Obat &amp; Mood</h1>
+  <h1>💊 Medicine &amp; Mood Tracker</h1>
   <div id="clock" class="clock" aria-live="off"></div>
 </header>
 <div id="banner" class="banner" hidden></div>
@@ -26,6 +26,7 @@
 </nav>
 <div id="alarm" class="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle"></div>
 <div id="toast" class="toast" hidden></div>
+<script src="obat-data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

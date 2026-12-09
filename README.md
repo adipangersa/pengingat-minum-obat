@@ -1,10 +1,10 @@
-# Pengingat Obat & Jurnal Mood
+# Medicine & Mood Tracker
 
 Aplikasi web (PWA) untuk pengingat minum obat (nama obat, dosis, jam) dan jurnal mood harian
 dengan laporan untuk dokter. Tanpa server & tanpa akun: semua data disimpan di perangkat (localStorage).
 
 ## Fitur
-- **Obat**: banyak obat, banyak jam per hari, pilih hari tertentu, catatan.
+- **Obat**: saran nama otomatis dari daftar obat Indonesia (generik & merek, lihat `obat-data.js`), banyak obat, banyak jam per hari, pilih hari tertentu, catatan.
 - **Hari Ini**: daftar dosis dengan "Sudah minum" / "Lewati", progres harian.
 - **Pengingat**: layar alarm + suara/getar + notifikasi sistem, diulang tiap 5–30 menit sampai dicatat.
   Pengingat jurnal pada jam yang dipilih bila belum diisi.
