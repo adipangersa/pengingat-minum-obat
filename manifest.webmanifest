@@ -1,0 +1,12 @@
+{
+  "name": "Pengingat Obat & Jurnal Mood",
+  "short_name": "Obat & Mood",
+  "description": "Pengingat minum obat dan jurnal mood harian",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#2f6f6a",
+  "lang": "id",
+  "icons": [{ "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
