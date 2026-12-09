@@ -106,8 +106,10 @@ function medForm() {
   const m = editingMed;
   const dayBox = HARI.map((n, i) => `<label class="chk" style="margin:0"><input type="checkbox" name="day" value="${i}" ${m.days.includes(i) ? 'checked' : ''}> ${n.slice(0, 3)}</label>`).join('');
   view().innerHTML = `<h2>${m.isNew ? 'Tambah Obat' : 'Ubah Obat'}</h2><form id="medForm" class="card">
-    <label for="mn">Nama obat</label><input id="mn" required maxlength="60" value="${esc(m.name)}" placeholder="mis. Lithium, Lamotrigine, Methylphenidate">
-    <label for="md">Dosis</label><input id="md" required maxlength="60" value="${esc(m.dose)}" placeholder="mis. 1 tablet 300 mg">
+    <label for="mn">Nama obat</label><div class="sugwrap"><input id="mn" required maxlength="60" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" value="${esc(m.name)}" placeholder="Ketik nama generik atau merek, mis. Seroquel"><ul id="sug" class="sug" role="listbox" hidden></ul></div>
+    <div class="mut small" id="sugHint">Saran dari daftar obat di Indonesia. Obat yang tidak ada di daftar tetap bisa diketik sendiri.</div>
+    <label for="md">Dosis</label><input id="md" required maxlength="60" value="${esc(m.dose)}" placeholder="mis. 1 tablet 300 mg (sesuai resep dokter)">
+    <div class="times" id="strengths" aria-label="Pilihan kekuatan sediaan"></div>
     <label>Jam minum</label><div class="times" id="times">${m.times.map(timeInp).join('')}</div>
     <button type="button" class="ghost sm" id="addTime" style="margin-top:8px">+ Tambah jam</button>
     <label>Hari minum</label><div class="row">${dayBox}</div><div class="mut small">Kosongkan semua = setiap hari</div>
@@ -115,6 +117,7 @@ function medForm() {
     <div class="chk" style="margin-top:12px"><input type="checkbox" id="ma" ${m.active ? 'checked' : ''}><label for="ma">Aktif (pengingat menyala)</label></div>
     <div class="row" style="margin-top:16px"><button type="submit">Simpan</button><button type="button" class="ghost" id="cancelMed">Batal</button>${m.isNew ? '' : '<button type="button" class="bad" id="delMed" style="margin-left:auto">Hapus</button>'}</div></form>
     <p class="mut small">Ikuti selalu dosis dan jadwal dari dokter Anda. Aplikasi ini hanya pengingat, bukan pengganti saran medis.</p>`;
+  initSuggest();
   $('#addTime').onclick = () => { $('#times').insertAdjacentHTML('beforeend', timeInp('12:00')); };
   $('#times').onclick = e => { const b = e.target.closest('[data-rmtime]'); if (b && document.querySelectorAll('#times .tm').length > 1) b.parentElement.remove(); };
   $('#cancelMed').onclick = () => { editingMed = null; render(); };
@@ -129,6 +132,46 @@ function medForm() {
     if (i >= 0) S.meds[i] = o; else S.meds.push(o);
     save(); editingMed = null; toast('Tersimpan ✓'); render(); tick(); askNotifOnce();
   };
+}
+/* ---------- Saran nama obat ---------- */
+const norm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function suggestObat(q) {
+  q = norm(q).trim(); if (q.length < 2) return [];
+  const out = [];
+  for (const o of OBAT_ID) {
+    const names = [{ n: o.g, brand: false }, ...o.b.map(n => ({ n, brand: true }))];
+    let best = null;
+    for (const x of names) { const i = norm(x.n).indexOf(q); if (i >= 0) { const sc = (i === 0 ? 0 : 1) + (x.brand ? 0 : .5); if (!best || sc < best.sc) best = { ...x, sc }; } }
+    if (!best && norm(o.c).includes(q)) best = { n: o.g, brand: false, sc: 3 };
+    if (best) out.push({ o, label: best.n, brand: best.brand, sc: best.sc });
+  }
+  return out.sort((a, b) => a.sc - b.sc).slice(0, 8);
+}
+function initSuggest() {
+  const inp = $('#mn'), ul = $('#sug'); let items = [], idx = -1;
+  const close = () => { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); idx = -1; };
+  const hl = () => ul.querySelectorAll('li').forEach((li, i) => li.classList.toggle('on', i === idx));
+  const pick = it => {
+    inp.value = it.brand ? `${it.label} (${it.o.g})` : it.label; close();
+    const box = $('#strengths');
+    box.innerHTML = it.o.s.length ? `<span class="mut small" style="width:100%">Kekuatan ${it.o.f} yang umum — ketuk lalu lengkapi jumlahnya sesuai resep:</span>` + it.o.s.map(x => `<button type="button" class="sec sm" data-str="${esc(it.o.f + ' ' + x)}">${esc(x)}</button>`).join('') : '';
+    box.onclick = e => { const b = e.target.closest('[data-str]'); if (!b) return; const d = $('#md'); d.value = b.dataset.str; d.focus(); d.setSelectionRange(0, 0); };
+    $('#md').focus();
+  };
+  inp.oninput = () => {
+    items = suggestObat(inp.value);
+    ul.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.label)}</b>${it.brand ? ` <span class="mut">(generik: ${esc(it.o.g)})</span>` : ''}<div class="mut small">${esc(it.o.c)}</div></li>`).join('');
+    ul.hidden = !items.length; inp.setAttribute('aria-expanded', String(!!items.length)); idx = -1;
+  };
+  ul.onmousedown = e => { e.preventDefault(); const li = e.target.closest('li'); if (li) pick(items[+li.dataset.i]); };
+  inp.onkeydown = e => {
+    if (ul.hidden) return;
+    if (e.key === 'ArrowDown') { idx = (idx + 1) % items.length; hl(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { idx = (idx - 1 + items.length) % items.length; hl(); e.preventDefault(); }
+    else if (e.key === 'Enter' && idx >= 0) { pick(items[idx]); e.preventDefault(); }
+    else if (e.key === 'Escape') { close(); e.stopPropagation(); }
+  };
+  inp.onblur = close;
 }
 const timeInp = t => `<span class="tm"><input type="time" required value="${t}" aria-label="Jam minum"><button type="button" class="ghost sm" data-rmtime aria-label="Hapus jam">✕</button></span>`;
 

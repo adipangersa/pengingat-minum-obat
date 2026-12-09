@@ -1,5 +1,5 @@
-const CACHE = 'obat-mood-v2';
-const SHELL = ['./', 'index.html', 'app.js', 'style.css', 'manifest.webmanifest', 'icons/icon.svg'];
+const CACHE = 'obat-mood-v3';
+const SHELL = ['./', 'index.html', 'app.js', 'obat-data.js', 'style.css', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
