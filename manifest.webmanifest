@@ -1,6 +1,6 @@
 {
-  "name": "Mood & Medicine Tracker",
-  "short_name": "Mood Tracker",
+  "name": "Medicine & Mood Tracker",
+  "short_name": "Medicine & Mood",
   "description": "Pengingat minum obat dan jurnal mood harian",
   "start_url": "./",
   "scope": "./",

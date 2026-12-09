@@ -8,7 +8,7 @@ const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())
 const hm = d => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-const BULAN = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmtTgl = s => { const d = parseYmd(s); return `${HARI[d.getDay()]}, ${d.getDate()} ${BULAN[d.getMonth()]} ${d.getFullYear()}`; };
 const fmtTglPendek = s => { const d = parseYmd(s); return `${d.getDate()} ${BULAN[d.getMonth()]}`; };
@@ -97,14 +97,14 @@ function vMeds() {
   if (!S.meds.length) h += `<div class="card empty">Belum ada obat.</div>`;
   for (const m of S.meds) {
     h += `<div class="card"><div class="row sp"><div class="grow"><b>${esc(m.name)}</b> ${m.active ? '' : '<span class="chip">Nonaktif</span>'}<div>${esc(m.dose)}</div>
-      <div class="mut">⏰ ${m.times.join(' · ')}${m.days && m.days.length ? ' · ' + m.days.map(d => HARI[d].slice(0, 3)).join(',') : ' · setiap hari'}</div>${m.notes ? `<div class="mut small">${esc(m.notes)}</div>` : ''}</div>
+      <div class="mut">⏰ ${m.times.join(' · ')}${m.days && m.days.length ? ' · ' + m.days.map(d => HARI[d]).join(', ') : ' · setiap hari'}</div>${m.notes ? `<div class="mut small">${esc(m.notes)}</div>` : ''}</div>
       <div class="row"><button class="sec sm" data-editmed="${m.id}">Ubah</button></div></div></div>`;
   }
   view().innerHTML = h;
 }
 function medForm() {
   const m = editingMed;
-  const dayBox = HARI.map((n, i) => `<label class="chk" style="margin:0"><input type="checkbox" name="day" value="${i}" ${m.days.includes(i) ? 'checked' : ''}> ${n.slice(0, 3)}</label>`).join('');
+  const dayBox = HARI.map((n, i) => `<label class="chk" style="margin:0"><input type="checkbox" name="day" value="${i}" ${m.days.includes(i) ? 'checked' : ''}> ${n}</label>`).join('');
   view().innerHTML = `<h2>${m.isNew ? 'Tambah Obat' : 'Ubah Obat'}</h2><form id="medForm" class="card">
     <label for="mn">Nama obat</label><div class="sugwrap"><input id="mn" required maxlength="60" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" value="${esc(m.name)}" placeholder="Ketik nama generik atau merek, mis. Seroquel"><ul id="sug" class="sug" role="listbox" hidden></ul></div>
     <div class="mut small" id="sugHint">Saran dari daftar obat di Indonesia. Obat yang tidak ada di daftar tetap bisa diketik sendiri.</div>
@@ -233,7 +233,7 @@ function moodChart(dates) {
   const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (7 - v) * (H - T - B) / 6;
   let g = '';
   for (let v = 1; v <= 7; v++) g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 4 ? '#2f6f6a' : '#e4e0d6'}" stroke-dasharray="${v === 4 ? '4 3' : ''}"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#6b7a77">${v}</text>`;
-  const step = Math.max(1, Math.ceil(n / 8));
+  const step = Math.max(1, Math.ceil(n / 5));
   dates.forEach((d, i) => { if (i % step === 0 || i === n - 1) g += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="11" fill="#6b7a77">${fmtTglPendek(d)}</text>`; });
   const pts = dates.map((d, i) => S.journal[d] ? [x(i), y(S.journal[d].mood), S.journal[d].mood, d] : null).filter(Boolean);
   const line = pts.length > 1 ? `<polyline fill="none" stroke="#2f6f6a" stroke-width="2.5" points="${pts.map(p => p[0] + ',' + p[1]).join(' ')}"/>` : '';
@@ -365,7 +365,6 @@ function closeAlarm() { $('#alarm').hidden = true; $('#alarm').innerHTML = ''; }
 
 function tick() {
   const now = new Date(), today = ymd(now), t = now.getTime();
-  $('#clock').innerHTML = `<span class="cd">${HARI[now.getDay()].slice(0, 3)}, ${now.getDate()} ${BULAN[now.getMonth()]} ${now.getFullYear()}</span><span class="ct">${hm(now)}</span>`;
   const due = dosesFor(today).filter(d => !d.log && dueMs(d) <= t && t - dueMs(d) < 6 * 3600e3 && (counts[d.key] || 0) < S.settings.maxRepeat && (nextAt[d.key] || 0) <= t);
   if (due.length && $('#alarm').hidden) {
     due.forEach(d => { counts[d.key] = (counts[d.key] || 0) + 1; nextAt[d.key] = t + S.settings.snooze * 60e3; });
@@ -378,6 +377,11 @@ function tick() {
   if (ymdLast !== today) { ymdLast = today; if (tab === 'journal') jDate = today; if (tab !== 'journal') render(); }
 }
 let ymdLast = ymd(new Date());
+function tickClock() {
+  const n = new Date();
+  let tz = ''; try { tz = new Intl.DateTimeFormat('id-ID', { timeZoneName: 'short' }).formatToParts(n).find(p => p.type === 'timeZoneName').value; } catch (e) { }
+  $('#clock').innerHTML = `<span class="cd">${HARI[n.getDay()]}, ${n.getDate()} ${BULAN[n.getMonth()]} ${n.getFullYear()}</span><span class="ct">${hm(n)}<small>:${pad(n.getSeconds())}</small> <em>${esc(tz)}</em></span>`;
+}
 
 function updateBanner() {
   const b = $('#banner'); let msg = '', btn = '';
@@ -413,4 +417,4 @@ if ('serviceWorker' in navigator) {
 }
 const q = new URLSearchParams(location.search);
 if (q.get('take')) { q.get('take').split(',').forEach(k => setLog(k, 'taken')); history.replaceState(null, '', location.pathname); }
-go('today'); tick(); setInterval(tick, 15000);
+go('today'); tick(); tickClock(); setInterval(tick, 15000); setInterval(tickClock, 1000);

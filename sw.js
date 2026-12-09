@@ -1,4 +1,4 @@
-const CACHE = 'obat-mood-v3';
+const CACHE = 'obat-mood-v4';
 const SHELL = ['./', 'index.html', 'app.js', 'obat-data.js', 'style.css', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', e => {

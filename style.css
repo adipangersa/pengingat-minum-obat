@@ -146,3 +146,12 @@ svg text{fill:#111}
 .sug li:last-child{border-bottom:0}
 .sug li:hover,.sug li.on{background:var(--yel)}
 @media(max-width:420px){.top h1{font-size:17px}}
+/* header: judul & jam tidak disingkat */
+.top{flex-wrap:wrap;gap:8px 12px}
+.top h1{flex:1 1 220px}
+.clock{align-items:flex-end;text-align:right;flex:0 1 auto;white-space:normal}
+.clock .cd{font-size:14px;letter-spacing:.02em}
+.clock .ct{font-size:28px;display:flex;align-items:baseline;gap:4px}
+.clock .ct small{font-size:18px;opacity:.75}
+.clock .ct em{font-style:normal;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.04em}
+@media(max-width:520px){.clock{flex:1 1 100%;align-items:center;text-align:center;transform:rotate(-1deg)}.clock .ct{justify-content:center}}
