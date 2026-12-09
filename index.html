@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pengingat Obat & Jurnal Mood</title>
+<meta name="theme-color" content="#2f6f6a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>💊 Obat &amp; Mood</h1>
+  <div id="clock" class="clock" aria-live="off"></div>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main id="view" tabindex="-1"></main>
+<nav class="tabs" id="tabs">
+  <button data-tab="today" class="on">🏠<span>Hari Ini</span></button>
+  <button data-tab="meds">💊<span>Obat</span></button>
+  <button data-tab="journal">📓<span>Jurnal</span></button>
+  <button data-tab="report">📊<span>Laporan</span></button>
+  <button data-tab="settings">⚙️<span>Setelan</span></button>
+</nav>
+<div id="alarm" class="alarm" hidden role="alertdialog" aria-modal="true" aria-labelledby="alarmTitle"></div>
+<div id="toast" class="toast" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
