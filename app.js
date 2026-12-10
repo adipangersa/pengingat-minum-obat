@@ -26,7 +26,7 @@ const MOODS = [
 /* ---------- state ---------- */
 const defaults = () => ({
   meds: [], logs: {}, journal: {},
-  settings: { notif: true, sound: true, snooze: 10, maxRepeat: 6, journalTime: '21:00', journalRemind: true },
+  settings: { notif: true, sound: true, snooze: 10, maxRepeat: 6, journalTime: '21:00', journalRemind: true, motivasi: true },
 });
 let S = load();
 function load() {
@@ -64,6 +64,34 @@ function go(t) {
 function render() { ({ today: vToday, meds: vMeds, journal: vJournal, report: vReport, settings: vSettings })[tab](); updateBanner(); }
 const view = () => $('#view');
 
+/* ---------- Pesan semangat ---------- */
+let pesanShift = 0;
+function streakHari() {
+  const now = new Date(); let n = 0;
+  for (let i = 0; i < 365; i++) {
+    const d = new Date(now); d.setDate(now.getDate() - i);
+    const list = dosesFor(ymd(d));
+    if (!list.length) continue;
+    const all = list.every(x => x.log && x.log.status === 'taken');
+    if (all) n++; else if (i === 0) continue; else break;
+  }
+  return n;
+}
+function moodTerakhir() {
+  const now = new Date();
+  for (let i = 0; i < 2; i++) { const d = new Date(now); d.setDate(now.getDate() - i); const e = S.journal[ymd(d)]; if (e) return e.mood; }
+  return null;
+}
+function pesanHariIni() {
+  const mood = moodTerakhir(), st = streakHari();
+  let pool = mood != null && mood <= 2 ? PESAN.rendah : mood != null && mood >= 6 ? PESAN.tinggi : [...PESAN.umum, ...(mood === 4 ? PESAN.stabil : [])];
+  if (st >= 2 && !(mood != null && (mood <= 2 || mood >= 6))) pool = [...pool, `🔥 ${st} hari berturut-turut kamu minum obat sesuai jadwal. Itu bukan keberuntungan, itu komitmenmu pada dirimu sendiri.`];
+  const seed = ymd(new Date()).split('-').reduce((a, b) => a * 31 + +b, 7);
+  const text = pool[(seed + pesanShift) % pool.length];
+  return { text, streak: st, care: mood != null && mood <= 2 };
+}
+const pesanToast = () => PESAN.setelahMinum[Math.floor(Math.random() * PESAN.setelahMinum.length)];
+
 /* ---------- Hari Ini ---------- */
 function vToday() {
   const now = new Date(), today = ymd(now), list = dosesFor(today);
@@ -71,6 +99,10 @@ function vToday() {
   const pct = list.length ? Math.round(done / list.length * 100) : 0;
   const hasJ = !!S.journal[today];
   let h = `<h2>${fmtTgl(today)}</h2>`;
+  if (S.settings.motivasi) {
+    const ps = pesanHariIni();
+    h += `<div class="card bubble"><div class="bh">💌 Pesan untukmu${ps.streak >= 2 ? ` <span class="chip ok">🔥 ${ps.streak} hari beruntun</span>` : ''}</div><p>${esc(ps.text)}</p>${ps.care ? `<div class="warnbox" role="note">${esc(PESAN.darurat)}</div>` : ''}<button class="sec sm" data-pesan>Pesan lain</button></div>`;
+  }
   if (!S.meds.length) {
     h += `<div class="card empty"><p style="font-size:40px;margin:0">💊</p><p>Belum ada obat. Tambahkan obat, dosis, dan jam minumnya dulu.</p><button data-go="meds">+ Tambah obat</button></div>`;
   } else {
@@ -293,7 +325,8 @@ function vSettings() {
     <div class="chk" style="margin-top:8px"><input type="checkbox" id="ss" ${s.sound ? 'checked' : ''}><label for="ss">Suara &amp; getar alarm</label></div>
     <div class="grid2"><div><label for="sz">Ingatkan lagi setiap</label><select id="sz">${[5, 10, 15, 30].map(n => `<option value="${n}" ${s.snooze === n ? 'selected' : ''}>${n} menit</option>`).join('')}</select></div>
     <div><label for="sm">Maksimal diulang</label><select id="sm">${[3, 6, 12, 30].map(n => `<option value="${n}" ${s.maxRepeat === n ? 'selected' : ''}>${n}×</option>`).join('')}</select></div></div>
-    <div class="chk" style="margin-top:14px"><input type="checkbox" id="sj" ${s.journalRemind ? 'checked' : ''}><label for="sj">Ingatkan isi jurnal</label></div>
+    <div class="chk" style="margin-top:14px"><input type="checkbox" id="sv" ${s.motivasi ? 'checked' : ''}><label for="sv">Tampilkan pesan semangat 💌</label></div>
+    <div class="chk" style="margin-top:8px"><input type="checkbox" id="sj" ${s.journalRemind ? 'checked' : ''}><label for="sj">Ingatkan isi jurnal</label></div>
     <label for="sjt">Jam pengingat jurnal</label><input type="time" id="sjt" value="${s.journalTime}">
     <div style="margin-top:12px"><button class="sec" id="test">Tes alarm</button></div></div>
   <div class="card"><h3>📅 Alarm andal lewat Kalender HP</h3>
@@ -307,7 +340,7 @@ function vSettings() {
   const set = (id, fn) => { const el = $(id); if (el) el.onchange = () => { fn(el); save(); }; };
   set('#sn', e => S.settings.notif = e.checked); set('#ss', e => S.settings.sound = e.checked);
   set('#sz', e => S.settings.snooze = +e.value); set('#sm', e => S.settings.maxRepeat = +e.value);
-  set('#sj', e => S.settings.journalRemind = e.checked); set('#sjt', e => S.settings.journalTime = e.value || '21:00');
+  set('#sv', e => S.settings.motivasi = e.checked); set('#sj', e => S.settings.journalRemind = e.checked); set('#sjt', e => S.settings.journalTime = e.value || '21:00');
   const p = $('#perm'); if (p) p.onclick = () => Notification.requestPermission().then(() => vSettings());
   $('#test').onclick = () => { ensureAudio(); fireAlarm([{ key: 'test', time: hm(new Date()), med: { name: 'Contoh Obat', dose: '1 tablet' }, test: true }]); };
   $('#ics').onclick = () => download('jadwal-obat.ics', buildIcs(), 'text/calendar');
@@ -360,7 +393,7 @@ function systemNotify(title, body, keys, isJ) {
   const fallback = () => { try { const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); }; } catch (e) { } };
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistration().then(r => r ? r.showNotification(title, opts) : fallback()).catch(fallback); else fallback();
 }
-function markTaken(keys) { keys.forEach(k => { if (k && k !== 'test') { setLog(k, 'taken'); delete nextAt[k]; } }); closeAlarm(); toast('Dicatat: sudah minum ✓'); if (tab === 'today') render(); }
+function markTaken(keys) { keys.forEach(k => { if (k && k !== 'test') { setLog(k, 'taken'); delete nextAt[k]; } }); closeAlarm(); toast(S.settings.motivasi ? pesanToast() : 'Dicatat: sudah minum ✓'); if (tab === 'today') render(); }
 function closeAlarm() { $('#alarm').hidden = true; $('#alarm').innerHTML = ''; }
 
 function tick() {
@@ -399,7 +432,8 @@ document.addEventListener('click', e => {
   const d = t.dataset;
   if (d.tab) { editingMed = null; if (d.tab === 'journal') jDate = ymd(new Date()); go(d.tab); }
   else if (d.go) { if (d.go === 'journal') jDate = ymd(new Date()); go(d.go); }
-  else if (d.take) { setLog(d.take, 'taken'); delete nextAt[d.take]; toast('Dicatat: sudah minum ✓'); render(); }
+  else if (d.take) { setLog(d.take, 'taken'); delete nextAt[d.take]; toast(S.settings.motivasi ? pesanToast() : 'Dicatat: sudah minum ✓'); render(); }
+  else if ('pesan' in d) { pesanShift++; render(); }
   else if (d.skip) { if (confirm('Lewati dosis ini? Catat alasannya di jurnal untuk dokter.')) { setLog(d.skip, 'skipped'); render(); } }
   else if (d.undo) { setLog(d.undo, null); render(); }
   else if ('newmed' in d) { editingMed = { id: uid(), name: '', dose: '', times: ['08:00'], days: [], notes: '', active: true, isNew: true }; render(); }

@@ -155,3 +155,9 @@ svg text{fill:#111}
 .clock .ct small{font-size:18px;opacity:.75}
 .clock .ct em{font-style:normal;font-family:system-ui,sans-serif;font-size:13px;font-weight:800;letter-spacing:.04em}
 @media(max-width:520px){.clock{flex:1 1 100%;align-items:center;text-align:center;transform:rotate(-1deg)}.clock .ct{justify-content:center}}
+/* pesan semangat */
+.bubble{background:var(--cy);position:relative;margin-bottom:18px}
+.bubble::after{content:"";position:absolute;left:28px;bottom:-17px;width:22px;height:22px;background:var(--cy);border-right:3px solid #111;border-bottom:3px solid #111;transform:skewX(-20deg) rotate(45deg)}
+.bubble .bh{font-family:var(--disp);font-size:18px;letter-spacing:.04em;text-transform:uppercase;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bubble p{font-size:17px;font-weight:700;line-height:1.5;margin:8px 0 12px}
+.bubble .warnbox{background:#fff;margin-bottom:12px;font-weight:600}
