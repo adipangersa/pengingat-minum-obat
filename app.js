@@ -339,6 +339,7 @@ function vSettings() {
   ${Native.isNative ? '' : `<div class="card"><h3>📱 Pasang di HP</h3><p class="mut" style="margin:0">Android/Chrome: menu ⋮ → <i>Pasang aplikasi</i>. iPhone/Safari: Bagikan → <i>Tambah ke Layar Utama</i> (notifikasi di iPhone butuh iOS 16.4+ dan harus dipasang dulu).</p></div>`}
   <div class="card"><h3>💾 Cadangan data</h3><p class="mut" style="margin-top:0">Data hanya tersimpan di perangkat ini (privat, tidak dikirim ke server). Buat cadangan berkala, terutama sebelum ganti HP/hapus data browser.</p>
     <div class="row"><button class="sec" id="exp">⬇️ Cadangkan (.json)</button><button class="sec" id="imp">⬆️ Pulihkan</button><input type="file" id="impf" accept="application/json,.json" hidden></div></div>
+  <div class="card"><h3>ℹ️ Tentang aplikasi</h3><p style="margin:0"><b>Medicine &amp; Mood Tracker</b> — versi 1.0<br>Dibuat oleh <b>Adi Pangersa Putra</b>.</p></div>
   <p class="mut small">Aplikasi ini hanya alat bantu pencatatan dan pengingat, bukan alat diagnosis. Jangan mengubah dosis tanpa dokter. Bila mengalami krisis atau pikiran menyakiti diri, segera hubungi dokter/IGD terdekat atau layanan darurat 119 (ext. 8) / orang terdekat.</p>`;
   const set = (id, fn) => { const el = $(id); if (el) el.onchange = () => { fn(el); save(); }; };
   set('#sn', e => S.settings.notif = e.checked); set('#ss', e => S.settings.sound = e.checked);
