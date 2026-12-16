@@ -33,7 +33,7 @@ function load() {
   try { const o = JSON.parse(localStorage.getItem(LS)); if (o) { const d = defaults(); return { ...d, ...o, settings: { ...d.settings, ...(o.settings || {}) } }; } } catch (e) { }
   return defaults();
 }
-function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('Gagal menyimpan: penyimpanan penuh/terblokir'); } }
+function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { toast('Gagal menyimpan: penyimpanan penuh/terblokir'); } scheduleNative(); }
 
 /* ---------- jadwal ---------- */
 const doseKey = (date, medId, time) => `${date}|${medId}|${time}`;
@@ -279,7 +279,7 @@ function vReport() {
   const avg = (k) => { const v = jd.map(d => S.journal[d][k]).filter(x => x != null); return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : '–'; };
   let h = `<div class="row sp noprint"><h2 style="margin:0">Laporan untuk Dokter</h2></div>
   <div class="card noprint"><label for="rg" style="margin-top:0">Periode</label><select id="rg">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${n === rangeDays ? 'selected' : ''}>${n} hari terakhir</option>`).join('')}</select>
-  <div class="row" style="margin-top:12px"><button id="print">🖨️ Cetak / Simpan PDF</button><button class="sec" id="copy">📋 Salin teks</button><button class="sec" id="csv">⬇️ CSV</button></div></div>
+  <div class="row" style="margin-top:12px">${Native.isNative ? '' : '<button id="print">🖨️ Cetak / Simpan PDF</button>'}<button class="sec" id="copy">📋 Salin teks</button><button class="sec" id="csv">⬇️ CSV</button></div></div>
   <div class="printonly"><h2>Laporan Obat &amp; Mood</h2><p>Periode: ${fmtTgl(r.dates[0])} – ${fmtTgl(r.dates[r.dates.length - 1])} · Dicetak ${fmtTgl(ymd(new Date()))}</p></div>
   <div class="card"><h3>Kepatuhan minum obat</h3><div class="row sp"><b style="font-size:28px">${rate == null ? '–' : rate + '%'}</b><span class="mut">${r.taken} diminum · ${r.skipped} dilewati · ${r.missed} terlewat dari ${r.total} dosis</span></div>
   <div class="bar" style="margin:8px 0 12px"><i style="width:${rate || 0}%"></i></div>
@@ -290,7 +290,7 @@ function vReport() {
   <div class="card"><h3>Catatan harian</h3>${jd.length ? `<table><tr><th>Tgl</th><th>Mood</th><th>Tidur</th><th>Catatan</th></tr>${[...jd].reverse().map(d => { const e = S.journal[d]; return `<tr><td>${fmtTglPendek(d)}</td><td>${MOODS[e.mood - 1].e} ${e.mood}</td><td>${e.sleep ?? '–'}</td><td>${e.events ? '<b>Peristiwa:</b> ' + esc(e.events) + '<br>' : ''}${e.sideEffects ? '<b>Efek samping:</b> ' + esc(e.sideEffects) + '<br>' : ''}${e.notes ? '<b>Untuk dokter:</b> ' + esc(e.notes) : ''}<div class="mut small">En ${e.energy} · Fokus ${e.focus} · Iritabel ${e.irritability} · Cemas ${e.anxiety}</div></td></tr>`; }).join('')}</table>` : '<div class="mut">Belum ada.</div>'}</div>`;
   view().innerHTML = h;
   $('#rg').onchange = e => { rangeDays = +e.target.value; vReport(); };
-  $('#print').onclick = () => window.print();
+  if ($('#print')) $('#print').onclick = () => window.print();
   $('#copy').onclick = () => navigator.clipboard.writeText(reportText(r)).then(() => toast('Teks laporan disalin'), () => toast('Gagal menyalin'));
   $('#csv').onclick = () => download(`jurnal-mood-${ymd(new Date())}.csv`, reportCsv(r), 'text/csv');
 }
@@ -311,16 +311,19 @@ function reportCsv(r) {
   return '﻿' + rows.map(x => x.map(csvq).join(',')).join('\n');
 }
 function download(name, text, type) {
+  if (Native.isNative) { Native.saveFile(name, text, type).catch(() => toast('Gagal membagikan file')); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 
 /* ---------- Setelan ---------- */
 function vSettings() {
   const s = S.settings, perm = 'Notification' in window ? Notification.permission : 'unsupported';
+  if (Native.isNative) Native.refreshPerm().then(() => { if (tab === 'settings' && !$('#nstat')) vSettings(); });
   view().innerHTML = `<h2>Setelan</h2>
   <div class="card"><h3>🔔 Pengingat</h3>
-    <div class="mut small" style="margin-bottom:8px">Status notifikasi browser: <b>${perm === 'granted' ? 'aktif ✓' : perm === 'denied' ? 'diblokir (ubah di setelan browser/situs)' : perm === 'unsupported' ? 'tidak didukung' : 'belum diizinkan'}</b></div>
-    ${perm === 'default' ? '<button id="perm" style="margin-bottom:10px">Izinkan notifikasi</button>' : ''}
+    ${Native.isNative ? nativeBlock() : ''}
+    <div class="mut small" style="margin-bottom:8px" ${Native.isNative ? 'hidden' : ''}>Status notifikasi browser: <b>${perm === 'granted' ? 'aktif ✓' : perm === 'denied' ? 'diblokir (ubah di setelan browser/situs)' : perm === 'unsupported' ? 'tidak didukung' : 'belum diizinkan'}</b></div>
+    ${perm === 'default' && !Native.isNative ? '<button id="perm" style="margin-bottom:10px">Izinkan notifikasi</button>' : ''}
     <div class="chk"><input type="checkbox" id="sn" ${s.notif ? 'checked' : ''}><label for="sn">Notifikasi sistem</label></div>
     <div class="chk" style="margin-top:8px"><input type="checkbox" id="ss" ${s.sound ? 'checked' : ''}><label for="ss">Suara &amp; getar alarm</label></div>
     <div class="grid2"><div><label for="sz">Ingatkan lagi setiap</label><select id="sz">${[5, 10, 15, 30].map(n => `<option value="${n}" ${s.snooze === n ? 'selected' : ''}>${n} menit</option>`).join('')}</select></div>
@@ -333,7 +336,7 @@ function vSettings() {
     <p class="mut" style="margin-top:0">Pengingat web hanya berbunyi saat browser/aplikasi ini masih berjalan. Agar alarm tetap berbunyi walau aplikasi tertutup, ekspor jadwal ke Google/Apple Calendar — kalender akan membunyikan alarm setiap hari.</p>
     <button class="sec" id="ics">⬇️ Ekspor jadwal (.ics)</button>
     <p class="mut small" style="margin-bottom:0">Impor file .ics ke kalender. Jika jadwal berubah, hapus event lama lalu impor ulang.</p></div>
-  <div class="card"><h3>📱 Pasang di HP</h3><p class="mut" style="margin:0">Android/Chrome: menu ⋮ → <i>Pasang aplikasi</i>. iPhone/Safari: Bagikan → <i>Tambah ke Layar Utama</i> (notifikasi di iPhone butuh iOS 16.4+ dan harus dipasang dulu).</p></div>
+  ${Native.isNative ? '' : `<div class="card"><h3>📱 Pasang di HP</h3><p class="mut" style="margin:0">Android/Chrome: menu ⋮ → <i>Pasang aplikasi</i>. iPhone/Safari: Bagikan → <i>Tambah ke Layar Utama</i> (notifikasi di iPhone butuh iOS 16.4+ dan harus dipasang dulu).</p></div>`}
   <div class="card"><h3>💾 Cadangan data</h3><p class="mut" style="margin-top:0">Data hanya tersimpan di perangkat ini (privat, tidak dikirim ke server). Buat cadangan berkala, terutama sebelum ganti HP/hapus data browser.</p>
     <div class="row"><button class="sec" id="exp">⬇️ Cadangkan (.json)</button><button class="sec" id="imp">⬆️ Pulihkan</button><input type="file" id="impf" accept="application/json,.json" hidden></div></div>
   <p class="mut small">Aplikasi ini hanya alat bantu pencatatan dan pengingat, bukan alat diagnosis. Jangan mengubah dosis tanpa dokter. Bila mengalami krisis atau pikiran menyakiti diri, segera hubungi dokter/IGD terdekat atau layanan darurat 119 (ext. 8) / orang terdekat.</p>`;
@@ -341,6 +344,8 @@ function vSettings() {
   set('#sn', e => S.settings.notif = e.checked); set('#ss', e => S.settings.sound = e.checked);
   set('#sz', e => S.settings.snooze = +e.value); set('#sm', e => S.settings.maxRepeat = +e.value);
   set('#sv', e => S.settings.motivasi = e.checked); set('#sj', e => S.settings.journalRemind = e.checked); set('#sjt', e => S.settings.journalTime = e.value || '21:00');
+  const np = $('#nperm'); if (np) np.onclick = () => Native.requestPerm().then(() => { vSettings(); scheduleNative(); });
+  const nx = $('#nexact'); if (nx) nx.onclick = () => Native.openExactSettings().then(() => vSettings());
   const p = $('#perm'); if (p) p.onclick = () => Notification.requestPermission().then(() => vSettings());
   $('#test').onclick = () => { ensureAudio(); fireAlarm([{ key: 'test', time: hm(new Date()), med: { name: 'Contoh Obat', dose: '1 tablet' }, test: true }]); };
   $('#ics').onclick = () => download('jadwal-obat.ics', buildIcs(), 'text/calendar');
@@ -366,6 +371,45 @@ function buildIcs() {
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Obat Mood//ID', 'CALSCALE:GREGORIAN', ...ev, 'END:VCALENDAR'].join('\r\n');
 }
 
+/* ---------- Jadwal alarm native (Android) ---------- */
+function nativeBlock() {
+  const p = Native.perm, ok = p.display === 'granted', ex = p.exact === 'granted' || p.exact === 'unknown';
+  return `<div id="nstat" class="warnbox" style="margin-bottom:10px;background:${ok && ex ? '#b8f2cf' : '#ffe14d'}">
+    <div>Notifikasi: <b>${ok ? 'aktif ✓' : 'belum diizinkan'}</b></div>
+    <div>Alarm tepat waktu: <b>${ex ? 'aktif ✓' : 'belum diizinkan (alarm bisa telat beberapa menit)'}</b></div>
+    <div class="row" style="margin-top:8px">${ok ? '' : '<button class="sm" id="nperm">Izinkan notifikasi</button>'}${ex ? '' : '<button class="sm sec" id="nexact">Izinkan alarm tepat waktu</button>'}</div>
+    <div class="small" style="margin-top:8px">Agar alarm tidak terlewat: di Setelan HP → Aplikasi → Medicine &amp; Mood Tracker → Baterai, pilih <b>Tidak dibatasi</b>. Buka aplikasi minimal seminggu sekali agar jadwal alarm diperbarui.</div></div>`;
+}
+let schedT;
+function scheduleNative() {
+  if (!Native.isNative) return;
+  clearTimeout(schedT);
+  schedT = setTimeout(() => Native.replaceAll(buildNativeSchedule()), 400);
+}
+const nid = str => { let h = 7; for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0; return Math.abs(h) % 2147483000 + 1; };
+function buildNativeSchedule() {
+  const out = [], now = Date.now(), st = S.settings, DAYS = 14;
+  for (let o = 0; o < DAYS; o++) {
+    const day = new Date(); day.setDate(day.getDate() + o); const date = ymd(day);
+    const groups = {};
+    for (const d of dosesFor(date)) if (!d.log) (groups[d.time] ||= []).push(d);
+    for (const [time, ds] of Object.entries(groups)) {
+      const base = dueMs(ds[0]), reps = o <= 1 ? st.maxRepeat : 1;
+      const body = ds.map(d => `${d.med.name} — ${d.med.dose}`).join('\n');
+      for (let r = 0; r < reps; r++) {
+        const at = base + r * st.snooze * 60e3;
+        if (at <= now + 2000) continue;
+        out.push({ id: nid(`${date}|${time}|${r}`), at: new Date(at), title: r ? '⏰ Belum minum obat?' : '💊 Waktunya minum obat', body, keys: ds.map(d => d.key) });
+      }
+    }
+    if (st.journalRemind && !S.journal[date]) {
+      const [h, m] = st.journalTime.split(':').map(Number), x = new Date(day); x.setHours(h, m, 0, 0);
+      if (x.getTime() > now + 2000) out.push({ id: nid(`${date}|journal`), at: x, title: '📓 Waktunya isi jurnal', body: 'Catat mood dan kejadian hari ini.', keys: [] });
+    }
+  }
+  return out;
+}
+
 /* ---------- Mesin pengingat ---------- */
 const nextAt = {}, counts = {};
 let actx;
@@ -388,6 +432,7 @@ function fireAlarm(items, title) {
   if (!items[0].test) systemNotify(title, isJ ? 'Catat mood & kejadian hari ini' : items.map(d => `${d.med.name} — ${d.med.dose}`).join('\n'), items.map(d => d.key), isJ);
 }
 function systemNotify(title, body, keys, isJ) {
+  if (Native.isNative) return;
   if (!S.settings.notif || !('Notification' in window) || Notification.permission !== 'granted') return;
   const opts = { body, tag: isJ ? 'jurnal' : 'obat', renotify: true, icon: 'icons/icon.svg', badge: 'icons/icon.svg', requireInteraction: true, vibrate: [300, 150, 300], data: { keys }, actions: isJ ? [] : [{ action: 'taken', title: 'Sudah minum' }, { action: 'snooze', title: 'Tunda' }] };
   const fallback = () => { try { const n = new Notification(title, opts); n.onclick = () => { window.focus(); n.close(); }; } catch (e) { } };
@@ -418,12 +463,14 @@ function tickClock() {
 
 function updateBanner() {
   const b = $('#banner'); let msg = '', btn = '';
-  if (S.meds.length && 'Notification' in window && Notification.permission === 'default' && S.settings.notif) { msg = 'Izinkan notifikasi agar pengingat muncul walau layar terkunci/tab lain.'; btn = '<button class="sm" id="bnPerm">Izinkan</button>'; }
+  if (Native.isNative) { if (S.meds.length && Native.perm.display !== 'granted') { msg = 'Izinkan notifikasi agar alarm obat bisa berbunyi walau aplikasi ditutup.'; btn = '<button class="sm" id="bnPerm">Izinkan</button>'; } }
+  else if (S.meds.length && 'Notification' in window && Notification.permission === 'default' && S.settings.notif) { msg = 'Izinkan notifikasi agar pengingat muncul walau layar terkunci/tab lain.'; btn = '<button class="sm" id="bnPerm">Izinkan</button>'; }
   b.hidden = !msg; b.innerHTML = msg ? `<span>${msg}</span>${btn}` : '';
-  const p = $('#bnPerm'); if (p) p.onclick = () => Notification.requestPermission().then(updateBanner);
+  const p = $('#bnPerm'); if (p) p.onclick = () => (Native.isNative ? Native.requestPerm().then(() => { updateBanner(); scheduleNative(); }) : Notification.requestPermission().then(updateBanner));
 }
 let asked = false;
-function askNotifOnce() { if (!asked && 'Notification' in window && Notification.permission === 'default') { asked = true; Notification.requestPermission().then(updateBanner); } }
+function askNotifOnce() { if (Native.isNative) { if (!asked && Native.perm.display !== 'granted') { asked = true; Native.requestPerm().then(() => { updateBanner(); scheduleNative(); }); } return; }
+  if (!asked && 'Notification' in window && Notification.permission === 'default') { asked = true; Notification.requestPermission().then(updateBanner); } }
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
@@ -443,12 +490,13 @@ document.addEventListener('click', e => {
   else if ('alarmJournal' in d) { closeAlarm(); jDate = ymd(new Date()); go('journal'); }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#alarm').hidden) closeAlarm(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (Native.isNative) Native.refreshPerm().then(() => { updateBanner(); scheduleNative(); }); } });
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !Native.isNative) {
   navigator.serviceWorker.register('sw.js').catch(() => { });
   navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.type === 'take') markTaken(e.data.keys); });
 }
 const q = new URLSearchParams(location.search);
 if (q.get('take')) { q.get('take').split(',').forEach(k => setLog(k, 'taken')); history.replaceState(null, '', location.pathname); }
+if (Native.isNative) Native.init(keys => markTaken(keys)).then(() => { updateBanner(); scheduleNative(); });
 go('today'); tick(); tickClock(); setInterval(tick, 15000); setInterval(tickClock, 1000);
