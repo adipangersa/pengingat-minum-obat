@@ -28,3 +28,24 @@ Bisa di-host di GitHub Pages / Netlify / Cloudflare Pages.
 - Pengingat web hanya berbunyi saat browser/aplikasi masih berjalan. Untuk alarm yang andal, pasang sebagai
   aplikasi di HP **dan** impor file `.ics` ke kalender HP.
 - Aplikasi ini alat bantu pencatatan, bukan alat diagnosis/saran medis.
+
+## Aplikasi Android (APK)
+
+Kode web dibungkus dengan [Capacitor](https://capacitorjs.com). Di Android, pengingat memakai **alarm native**
+(notifikasi lokal terjadwal 14 hari ke depan, tetap berbunyi walau aplikasi ditutup atau HP direstart) dengan
+tombol aksi "Sudah minum". Ekspor (CSV/.ics/cadangan) dibagikan lewat menu Bagikan Android.
+
+**Dapatkan APK tanpa memasang apa pun:** buka tab *Actions* di GitHub -> workflow *Build Android APK* -> run terbaru ->
+unduh artifact `medicine-mood-tracker-debug-apk` (zip berisi `app-debug.apk`) -> pasang di HP
+(izinkan "Instal dari sumber tidak dikenal").
+
+**Build lokal** (butuh Node 22, JDK 21, Android SDK):
+
+```bash
+npm ci
+npm run apk        # hasil: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+Setelah memasang: izinkan notifikasi dan alarm tepat waktu (muncul di Setelan aplikasi) dan set baterai aplikasi
+ke *Tidak dibatasi*. Untuk rilis Google Play, buat keystore sendiri dan build `bundleRelease` (APK debug
+ditandatangani kunci debug dan hanya untuk pemakaian pribadi).

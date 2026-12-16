@@ -1,0 +1,10 @@
+{
+  "appId": "com.medmood.tracker",
+  "appName": "Medicine & Mood Tracker",
+  "webDir": "www",
+  "backgroundColor": "#fff3c4",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_icon", "iconColor": "#ff2e63" }
+  }
+}

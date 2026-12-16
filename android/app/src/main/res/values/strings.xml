@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Medicine &amp; Mood Tracker</string>
+    <string name="title_activity_main">Medicine &amp; Mood Tracker</string>
+    <string name="package_name">com.medmood.tracker</string>
+    <string name="custom_url_scheme">com.medmood.tracker</string>
+</resources>
