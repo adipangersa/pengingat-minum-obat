@@ -161,3 +161,5 @@ svg text{fill:#111}
 .bubble .bh{font-family:var(--disp);font-size:18px;letter-spacing:.04em;text-transform:uppercase;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bubble p{font-size:17px;font-weight:700;line-height:1.5;margin:8px 0 12px}
 .bubble .warnbox{background:#fff;margin-bottom:12px;font-weight:600}
+.credit{text-align:center;font-size:13px;font-weight:700;color:#111;padding:0 14px 14px;margin-top:-10px}
+@media print{.credit{display:block!important;color:#555;font-weight:400}}
